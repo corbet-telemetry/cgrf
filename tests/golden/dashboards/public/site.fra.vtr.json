@@ -41,6 +41,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "vultr"
+        },
         "tile": "vultr"
       },
       "fieldConfig": {
@@ -77,7 +80,7 @@
       ],
       "targets": [
         {
-          "expr": "count(ALERTS{alertstate=\"firing\",host_name=~\"vultr\"}) or vector(0)",
+          "expr": "corbet:tile:value{screen=\"site.fra.vtr\",tile=\"vultr\"}",
           "refId": "A"
         }
       ],

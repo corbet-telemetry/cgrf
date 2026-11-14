@@ -220,8 +220,10 @@ fn scopes_and_public_exprs() {
         let v: Value = serde_json::from_str(content).unwrap();
         for p in v["panels"].as_array().unwrap() {
             assert!(p["corbet"]["scope"].is_object(), "{path}: no scope");
-            if path.contains("/public/") {
-                if let Some(t) = p.get("targets") {
+            if path.contains("/public/")
+                && let Some(t) = p.get("targets")
+            {
+                {
                     assert!(
                         t[0]["expr"]
                             .as_str()

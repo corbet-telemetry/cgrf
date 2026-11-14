@@ -27,6 +27,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "site": "0x3D"
+        },
         "tile": "chs_gcp"
       },
       "fieldConfig": {
@@ -85,6 +88,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "site": "0x20"
+        },
         "tile": "fra_brh"
       },
       "fieldConfig": {
@@ -121,7 +127,7 @@
       ],
       "targets": [
         {
-          "expr": "count(ALERTS{alertstate=\"firing\",host_name=~\"fra-0|fra-1|fra-2\"}) or vector(0)",
+          "expr": "corbet:tile:value{screen=\"overview\",tile=\"fra_brh\"}",
           "refId": "A"
         }
       ],
@@ -148,6 +154,9 @@
             "tile": "fra_vtr"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "site": "0x21"
         },
         "tile": "fra_vtr"
       },
@@ -185,7 +194,7 @@
       ],
       "targets": [
         {
-          "expr": "count(ALERTS{alertstate=\"firing\",host_name=~\"vultr\"}) or vector(0)",
+          "expr": "corbet:tile:value{screen=\"overview\",tile=\"fra_vtr\"}",
           "refId": "A"
         }
       ],
@@ -212,6 +221,9 @@
             "tile": "hel_pmd"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "site": "0x22"
         },
         "tile": "hel_pmd"
       },
@@ -249,7 +261,7 @@
       ],
       "targets": [
         {
-          "expr": "count(ALERTS{alertstate=\"firing\",host_name=~\"cld-0|cld-1|cld-2|cld-3|cld-4|cld-5|cld-6\"}) or vector(0)",
+          "expr": "corbet:tile:value{screen=\"overview\",tile=\"hel_pmd\"}",
           "refId": "A"
         }
       ],
@@ -276,6 +288,9 @@
             "tile": "home"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "site": "0x2A"
         },
         "tile": "home"
       },
@@ -313,7 +328,7 @@
       ],
       "targets": [
         {
-          "expr": "count(ALERTS{alertstate=\"firing\",host_name=~\"srv\"}) or vector(0)",
+          "expr": "corbet:tile:value{screen=\"overview\",tile=\"home\"}",
           "refId": "A"
         }
       ],

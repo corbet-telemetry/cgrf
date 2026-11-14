@@ -41,6 +41,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "vultr"
+        },
         "tile": "vultr"
       },
       "fieldConfig": {

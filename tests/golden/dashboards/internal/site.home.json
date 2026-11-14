@@ -41,6 +41,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "srv"
+        },
         "tile": "srv"
       },
       "fieldConfig": {
@@ -105,6 +108,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "archlxc"
+        },
         "tile": "archlxc"
       },
       "fieldConfig": {
@@ -160,6 +166,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "elitebook"
+        },
         "tile": "elitebook"
       },
       "fieldConfig": {
@@ -209,6 +218,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "office.win.vm.srv"
+        },
         "tile": "office_win_vm_srv"
       },
       "fieldConfig": {
@@ -257,6 +269,9 @@
             "tile": "office_mac_vm_srv"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "host_name": "office.mac.vm.srv"
         },
         "tile": "office_mac_vm_srv"
       },

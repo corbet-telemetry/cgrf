@@ -39,6 +39,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "vultr"
+        },
         "tile": "alive"
       },
       "fieldConfig": {
@@ -88,6 +91,9 @@
             "tile": "cpu"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "host_name": "vultr"
         },
         "tile": "cpu"
       },
@@ -143,6 +149,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "vultr"
+        },
         "tile": "ram"
       },
       "fieldConfig": {
@@ -196,6 +205,9 @@
             "tile": "disk"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "host_name": "vultr"
         },
         "tile": "disk"
       },
@@ -251,6 +263,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "vultr"
+        },
         "tile": "io"
       },
       "fieldConfig": {
@@ -305,6 +320,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "vultr"
+        },
         "tile": "net"
       },
       "fieldConfig": {
@@ -344,56 +362,6 @@
         }
       ],
       "title": "Network",
-      "type": "stat"
-    },
-    {
-      "corbet": {
-        "alerts": [
-          "DeviceKernelErrors"
-        ],
-        "pages": true,
-        "record": {
-          "labels": {
-            "screen": "vultr",
-            "tile": "kernel"
-          },
-          "metric": "corbet:tile:value"
-        },
-        "tile": "kernel"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1.0
-              }
-            ]
-          },
-          "unit": "none"
-        }
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 8,
-        "x": 0,
-        "y": 10
-      },
-      "id": 7,
-      "targets": [
-        {
-          "expr": "corbet:tile:value{screen=\"vultr\",tile=\"kernel\"}",
-          "refId": "A"
-        }
-      ],
-      "title": "Kernel/hardware",
       "type": "stat"
     }
   ],

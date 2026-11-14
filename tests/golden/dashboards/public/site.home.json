@@ -41,6 +41,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "srv"
+        },
         "tile": "srv"
       },
       "fieldConfig": {
@@ -77,7 +80,7 @@
       ],
       "targets": [
         {
-          "expr": "count(ALERTS{alertstate=\"firing\",host_name=~\"srv\"}) or vector(0)",
+          "expr": "corbet:tile:value{screen=\"site.home\",tile=\"srv\"}",
           "refId": "A"
         }
       ],
@@ -95,6 +98,9 @@
             "tile": "elitebook"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "host_name": "elitebook"
         },
         "tile": "elitebook"
       },

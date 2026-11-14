@@ -318,6 +318,7 @@ fn device_screen(gen_id: &str, door: Door, d: &Device, reg: &Registry) -> Value 
         };
         let pages = !alerts.is_empty();
         panels.push(panel(
+            door,
             n,
             &d.name,
             3,
@@ -333,6 +334,7 @@ fn device_screen(gen_id: &str, door: Door, d: &Device, reg: &Registry) -> Value 
                 alerts,
                 pages,
                 link: None,
+                scope: json!({ "host_name": d.name }),
             },
         ));
     }
@@ -390,6 +392,7 @@ fn aggregate_tile<'a>(
         alerts,
         pages: false,
         link: Some(link),
+        scope,
     }
 }
 
@@ -404,12 +407,13 @@ fn site_screen(gen_id: &str, door: Door, reg: &Registry, c: &str) -> Value {
         .enumerate()
         .map(|(n, (d, id))| {
             panel(
+                door,
                 n,
                 &screen,
                 4,
                 6,
                 4,
-                &aggregate_tile(id, &d.name, &[d], &d.name),
+                &aggregate_tile(id, &d.name, &[d], &d.name, json!({ "host_name": d.name })),
             )
         })
         .collect();
@@ -436,12 +440,13 @@ fn overview_screen(gen_id: &str, door: Door, reg: &Registry, sites: &[&str]) -> 
         let id = tile_id(&site.code);
         let screen = format!("site.{}", site.code);
         panels.push(panel(
+            door,
             n,
             "overview",
             4,
             6,
             4,
-            &aggregate_tile(&id, &site.label, &devs, &screen),
+            &aggregate_tile(&id, &site.label, &devs, &screen, json!({ "site": c })),
         ));
     }
     let greyed = visible(reg, door, None).iter().all(|d| !d.collected);

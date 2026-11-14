@@ -39,6 +39,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "cld-0"
+        },
         "tile": "alive"
       },
       "fieldConfig": {

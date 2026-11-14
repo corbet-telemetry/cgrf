@@ -27,6 +27,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "site": "0x3D"
+        },
         "tile": "chs_gcp"
       },
       "fieldConfig": {
@@ -84,6 +87,9 @@
             "tile": "fra_brh"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "site": "0x20"
         },
         "tile": "fra_brh"
       },
@@ -149,6 +155,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "site": "0x21"
+        },
         "tile": "fra_vtr"
       },
       "fieldConfig": {
@@ -213,6 +222,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "site": "0x22"
+        },
         "tile": "hel_pmd"
       },
       "fieldConfig": {
@@ -276,6 +288,9 @@
             "tile": "home"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "site": "0x2A"
         },
         "tile": "home"
       },

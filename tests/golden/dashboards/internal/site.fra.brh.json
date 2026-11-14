@@ -41,6 +41,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "fra-0"
+        },
         "tile": "fra_0"
       },
       "fieldConfig": {
@@ -104,6 +107,9 @@
             "tile": "fra_1"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "host_name": "fra-1"
         },
         "tile": "fra_1"
       },
@@ -169,6 +175,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "fra-2"
+        },
         "tile": "fra_2"
       },
       "fieldConfig": {
@@ -224,6 +233,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "fra-3"
+        },
         "tile": "fra_3"
       },
       "fieldConfig": {
@@ -272,6 +284,9 @@
             "tile": "fra_4"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "host_name": "fra-4"
         },
         "tile": "fra_4"
       },

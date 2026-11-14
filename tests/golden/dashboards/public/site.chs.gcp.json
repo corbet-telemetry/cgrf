@@ -32,6 +32,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "e2-micro"
+        },
         "tile": "e2_micro"
       },
       "fieldConfig": {

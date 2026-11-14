@@ -41,6 +41,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "fra-0"
+        },
         "tile": "fra_0"
       },
       "fieldConfig": {
@@ -77,7 +80,7 @@
       ],
       "targets": [
         {
-          "expr": "count(ALERTS{alertstate=\"firing\",host_name=~\"fra-0\"}) or vector(0)",
+          "expr": "corbet:tile:value{screen=\"site.fra.brh\",tile=\"fra_0\"}",
           "refId": "A"
         }
       ],
@@ -104,6 +107,9 @@
             "tile": "fra_1"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "host_name": "fra-1"
         },
         "tile": "fra_1"
       },
@@ -141,7 +147,7 @@
       ],
       "targets": [
         {
-          "expr": "count(ALERTS{alertstate=\"firing\",host_name=~\"fra-1\"}) or vector(0)",
+          "expr": "corbet:tile:value{screen=\"site.fra.brh\",tile=\"fra_1\"}",
           "refId": "A"
         }
       ],
@@ -168,6 +174,9 @@
             "tile": "fra_2"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "host_name": "fra-2"
         },
         "tile": "fra_2"
       },
@@ -205,7 +214,7 @@
       ],
       "targets": [
         {
-          "expr": "count(ALERTS{alertstate=\"firing\",host_name=~\"fra-2\"}) or vector(0)",
+          "expr": "corbet:tile:value{screen=\"site.fra.brh\",tile=\"fra_2\"}",
           "refId": "A"
         }
       ],
@@ -223,6 +232,9 @@
             "tile": "fra_3"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "host_name": "fra-3"
         },
         "tile": "fra_3"
       },
@@ -272,6 +284,9 @@
             "tile": "fra_4"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "host_name": "fra-4"
         },
         "tile": "fra_4"
       },

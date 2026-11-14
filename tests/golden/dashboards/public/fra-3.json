@@ -36,6 +36,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "fra-3"
+        },
         "tile": "alive"
       },
       "fieldConfig": {
@@ -77,6 +80,9 @@
             "tile": "cpu"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "host_name": "fra-3"
         },
         "tile": "cpu"
       },
@@ -124,6 +130,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "fra-3"
+        },
         "tile": "ram"
       },
       "fieldConfig": {
@@ -169,6 +178,9 @@
             "tile": "disk"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "host_name": "fra-3"
         },
         "tile": "disk"
       },
@@ -216,6 +228,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "fra-3"
+        },
         "tile": "io"
       },
       "fieldConfig": {
@@ -262,6 +277,9 @@
           },
           "metric": "corbet:tile:value"
         },
+        "scope": {
+          "host_name": "fra-3"
+        },
         "tile": "net"
       },
       "fieldConfig": {
@@ -307,6 +325,9 @@
             "tile": "kernel"
           },
           "metric": "corbet:tile:value"
+        },
+        "scope": {
+          "host_name": "fra-3"
         },
         "tile": "kernel"
       },
