@@ -35,10 +35,10 @@ Greyed = `personal` or not `collected`.
 | `disk` | `max(100 * (1 - node_filesystem_avail_bytes{M,fstype!~real} / node_filesystem_size_bytes{M,fstype!~real}))`, real = not tmpfs/overlay/squashfs/ramfs/devtmpfs | percent | 80 / 90 |
 | `io` | `100 * max(rate(node_pressure_io_waiting_seconds_total{M}[5m]))` | percent | 20 / 50 |
 | `net` | `sum(rate(node_network_receive_errs_total{M}[5m])) + sum(rate(node_network_transmit_errs_total{M}[5m]))` | errors/s | 0.1 / 1 |
-| `kernel` | `sum(increase(node_edac_correctable_errors_total{M}[1h])) + sum(increase(node_edac_uncorrectable_errors_total{M}[1h])) or vector(0)` | count | red at 1 |
+| `kernel` | only with `readings.kernel` (K): `sum(increase({K}[1h]))` | count | red at 1 |
 | aggregate | `count(ALERTS{alertstate="firing",host_name=~"a\|b"}) or vector(0)` | count | red at 1 |
 
-Only `alive` is fed by `probe` or `heartbeat`; all others need `node`. Every panel has `corbet.record`
+Only `alive` is fed by `probe` or `heartbeat`; `kernel` needs `readings.kernel`; the rest need `node`. Public panels query `corbet:tile:value` for every tile (contract 3b). Every panel has `corbet.scope` (`host_name` on device and site tiles, `site` on overview tiles, `{}` on the topology canvas: CONTRACT QUESTION, it spans all devices).
 (`corbet:tile:value`, labels `screen`, `tile`) and the alert names of 3a (empty on greyed tiles, aggregates list all eight).
 
 ## Tests
@@ -50,9 +50,7 @@ schema was available offline, so import compatibility is hand-checked fields onl
 
 ## CONTRACT QUESTIONs
 
-1. Greyed devices get all seven tiles (no queries, no alerts, `pages:false`); the contract only says "tiles".
-2. The heartbeat age uses `timestamp()` of the last sample, not the sample value (`watch-alive` semantics unknown).
-3. `kernel` ends in `or vector(0)`, so nodes without EDAC show green instead of unknown.
+3. (settled) `kernel` exists only with `readings.kernel`: `sum(increase({K}[1h]))`; no fallback.
 4. The `vultr` bracket lists all collected devices (the box observes every device); `mesh` and outpost links of the mockup are not edges (edges are device to device).
 5. Public tiles query `corbet:tile:value` (contract 3 says "PromQL over the raw series"), because matchers must not reach the public files.
 6. Manifest `file` is relative to `dashboards/` (`internal/srv.json`).

@@ -153,6 +153,10 @@ pub fn tile_expr(tile: &str, r: &Readings) -> Option<String> {
             Some(parts.join(" * "))
         };
     }
+    if tile == "kernel" {
+        let m = r.kernel.as_deref()?;
+        return Some(format!("sum(increase({{{m}}}[1h]))"));
+    }
     let m = r.node.as_deref()?;
     Some(match tile {
         "cpu" => format!(
@@ -178,11 +182,6 @@ pub fn tile_expr(tile: &str, r: &Readings) -> Option<String> {
             "sum(rate({}[5m])) + sum(rate({}[5m]))",
             sel("node_network_receive_errs_total", m, ""),
             sel("node_network_transmit_errs_total", m, "")
-        ),
-        "kernel" => format!(
-            "sum(increase({}[1h])) + sum(increase({}[1h])) or vector(0)",
-            sel("node_edac_correctable_errors_total", m, ""),
-            sel("node_edac_uncorrectable_errors_total", m, "")
         ),
         _ => return None,
     })
@@ -230,9 +229,10 @@ struct Tile<'a> {
     alerts: Vec<&'a str>,
     pages: bool,
     link: Option<&'a str>,
+    scope: Value,
 }
 
-fn panel(n: usize, screen: &str, cols: usize, w: usize, h: usize, t: &Tile) -> Value {
+fn panel(door: Door, n: usize, screen: &str, cols: usize, w: usize, h: usize, t: &Tile) -> Value {
     let steps: Vec<Value> = t
         .steps
         .iter()
@@ -256,8 +256,15 @@ fn panel(n: usize, screen: &str, cols: usize, w: usize, h: usize, t: &Tile) -> V
         } },
     });
     if let Some(e) = &t.expr {
+        // Public panels never carry raw expressions (contract 3b).
+        let e = if door == Door::Public {
+            format!("corbet:tile:value{{screen=\"{screen}\",tile=\"{}\"}}", t.id)
+        } else {
+            e.clone()
+        };
         p["targets"] = json!([{ "expr": e, "refId": "A" }]);
     }
+    corbet["scope"] = t.scope.clone();
     if let Some(l) = t.link {
         corbet["link"] = json!(l);
         p["links"] = json!([{ "title": l, "url": format!("/d/{l}") }]);
@@ -302,17 +309,7 @@ fn device_screen(gen_id: &str, door: Door, d: &Device, reg: &Registry) -> Value 
         if d.collected && expr.is_none() {
             continue;
         }
-        let expr = if !d.collected {
-            None
-        } else if door == Door::Public {
-            // Public files carry no readings matcher: state comes from the recorded series.
-            Some(format!(
-                "corbet:tile:value{{screen=\"{}\",tile=\"{}\"}}",
-                d.name, def.id
-            ))
-        } else {
-            expr
-        };
+        let expr = if d.collected { expr } else { None };
         let n = panels.len();
         let alerts = if d.collected {
             def.alerts.to_vec()
@@ -366,7 +363,13 @@ fn visible<'a>(reg: &'a Registry, door: Door, site: Option<&str>) -> Vec<&'a Dev
         .collect()
 }
 
-fn aggregate_tile<'a>(id: &'a str, title: &'a str, devs: &[&Device], link: &'a str) -> Tile<'a> {
+fn aggregate_tile<'a>(
+    id: &'a str,
+    title: &'a str,
+    devs: &[&Device],
+    link: &'a str,
+    scope: Value,
+) -> Tile<'a> {
     let live: Vec<&str> = devs
         .iter()
         .filter(|d| d.collected)
@@ -533,6 +536,7 @@ fn topology_screen(gen_id: &str, door: Door, reg: &Registry) -> Value {
         "topology": { "nodes": nodes, "edges": edges, "brackets": brackets },
     });
     corbet["link"] = json!("overview");
+    corbet["scope"] = json!({});
     let mut p = json!({
         "id": 1, "type": "canvas", "title": "Devices",
         "gridPos": { "x": 0, "y": 0, "w": 24, "h": 18 },
@@ -541,6 +545,11 @@ fn topology_screen(gen_id: &str, door: Door, reg: &Registry) -> Value {
         "links": [{ "title": "overview", "url": "/d/overview" }],
     });
     if let Some(e) = expr {
+        let e = if door == Door::Public {
+            "corbet:tile:value{screen=\"topology\",tile=\"topology\"}".to_string()
+        } else {
+            e
+        };
         p["targets"] = json!([{ "expr": e, "refId": "A" }]);
     }
     p["corbet"] = corbet;

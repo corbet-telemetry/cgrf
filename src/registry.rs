@@ -44,6 +44,7 @@ pub struct Readings {
     pub node: Option<String>,
     pub probe: Option<String>,
     pub heartbeat: Option<Heartbeat>,
+    pub kernel: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

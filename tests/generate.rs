@@ -209,3 +209,32 @@ fn cld_gets_only_alive() {
         .collect();
     assert_eq!(tiles, ["alive"]);
 }
+
+#[test]
+fn scopes_and_public_exprs() {
+    let out = files();
+    for (path, content) in &out {
+        if !path.starts_with("dashboards/internal/") && !path.starts_with("dashboards/public/") {
+            continue;
+        }
+        let v: Value = serde_json::from_str(content).unwrap();
+        for p in v["panels"].as_array().unwrap() {
+            assert!(p["corbet"]["scope"].is_object(), "{path}: no scope");
+            if path.contains("/public/") {
+                if let Some(t) = p.get("targets") {
+                    assert!(
+                        t[0]["expr"]
+                            .as_str()
+                            .unwrap()
+                            .starts_with("corbet:tile:value{"),
+                        "{path}"
+                    );
+                }
+            }
+        }
+    }
+    assert!(
+        !out["dashboards/internal/srv.json"].contains("\"kernel\""),
+        "no kernel tile without readings.kernel"
+    );
+}
