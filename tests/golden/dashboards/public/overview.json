@@ -28,6 +28,9 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
+          "host_name": [
+            "e2-micro"
+          ],
           "site": "0x3D"
         },
         "tile": "chs_gcp"
@@ -89,6 +92,13 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
+          "host_name": [
+            "fra-0",
+            "fra-1",
+            "fra-2",
+            "fra-3",
+            "fra-4"
+          ],
           "site": "0x20"
         },
         "tile": "fra_brh"
@@ -156,6 +166,9 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
+          "host_name": [
+            "vultr"
+          ],
           "site": "0x21"
         },
         "tile": "fra_vtr"
@@ -223,6 +236,15 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
+          "host_name": [
+            "cld-0",
+            "cld-1",
+            "cld-2",
+            "cld-3",
+            "cld-4",
+            "cld-5",
+            "cld-6"
+          ],
           "site": "0x22"
         },
         "tile": "hel_pmd"
@@ -290,6 +312,10 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
+          "host_name": [
+            "srv",
+            "elitebook"
+          ],
           "site": "0x2A"
         },
         "tile": "home"

@@ -38,7 +38,7 @@ Greyed = `personal` or not `collected`.
 | `kernel` | only with `readings.kernel` (K): `sum(increase({K}[1h]))` | count | red at 1 |
 | aggregate | `count(ALERTS{alertstate="firing",host_name=~"a\|b"}) or vector(0)` | count | red at 1 |
 
-Only `alive` is fed by `probe` or `heartbeat`; `kernel` needs `readings.kernel`; the rest need `node`. Public panels query `corbet:tile:value` for every tile (contract 3b). Every panel has `corbet.scope` (`host_name` on device and site tiles, `site` on overview tiles, `{}` on the topology canvas: CONTRACT QUESTION, it spans all devices).
+Only `alive` is fed by `probe` or `heartbeat`; `kernel` needs `readings.kernel`; the rest need `node`. Public panels query `corbet:tile:value` for every tile (contract 3b). Every panel has `corbet.scope` (`host_name` on device and site tiles, `site` on internal overview tiles, `site` plus the site's public `host_name` list on public ones, `{}` on the topology canvas: CONTRACT QUESTION, it spans all devices).
 (`corbet:tile:value`, labels `screen`, `tile`) and the alert names of 3a (empty on greyed tiles, aggregates list all eight).
 
 ## Tests

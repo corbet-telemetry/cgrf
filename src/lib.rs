@@ -439,6 +439,13 @@ fn overview_screen(gen_id: &str, door: Door, reg: &Registry, sites: &[&str]) -> 
         let devs = visible(reg, door, Some(c));
         let id = tile_id(&site.code);
         let screen = format!("site.{}", site.code);
+        // Public tiles are scoped to the public devices only, so internal-only devices never colour them.
+        let scope = if door == Door::Public {
+            let names: Vec<&str> = devs.iter().map(|d| d.name.as_str()).collect();
+            json!({ "site": c, "host_name": names })
+        } else {
+            json!({ "site": c })
+        };
         panels.push(panel(
             door,
             n,
@@ -446,7 +453,7 @@ fn overview_screen(gen_id: &str, door: Door, reg: &Registry, sites: &[&str]) -> 
             4,
             6,
             4,
-            &aggregate_tile(&id, &site.label, &devs, &screen, json!({ "site": c })),
+            &aggregate_tile(&id, &site.label, &devs, &screen, scope),
         ));
     }
     let greyed = visible(reg, door, None).iter().all(|d| !d.collected);

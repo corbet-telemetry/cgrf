@@ -240,3 +240,26 @@ fn scopes_and_public_exprs() {
         "no kernel tile without readings.kernel"
     );
 }
+
+#[test]
+fn overview_scopes() {
+    let out = files();
+    let internal: Value = serde_json::from_str(&out["dashboards/internal/overview.json"]).unwrap();
+    for p in internal["panels"].as_array().unwrap() {
+        let sc = p["corbet"]["scope"].as_object().unwrap();
+        assert_eq!(sc.len(), 1);
+        assert!(sc.contains_key("site"));
+    }
+    let public: Value = serde_json::from_str(&out["dashboards/public/overview.json"]).unwrap();
+    let home = public["panels"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["corbet"]["scope"]["site"] == "0x2A")
+        .unwrap();
+    // archlxc and the office VMs are internal-only.
+    assert_eq!(
+        home["corbet"]["scope"]["host_name"],
+        serde_json::json!(["srv", "elitebook"])
+    );
+}
