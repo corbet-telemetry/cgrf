@@ -141,9 +141,10 @@ pub fn tile_expr(tile: &str, r: &Readings) -> Option<String> {
         if let Some(m) = &r.probe {
             parts.push(format!("min({})", sel("probe_success", m, "")));
         }
-        if let Some(h) = &r.heartbeat {
+        // the heartbeat series is a last-success timestamp: its VALUE is the age reference (timestamp() would be the scrape time)
+        for h in &r.heartbeat {
             parts.push(format!(
-                "(time() - max(timestamp({{{}}})) < bool {})",
+                "(time() - max({{{}}}) < bool {})",
                 h.matchers, h.deadline_s
             ));
         }

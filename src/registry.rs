@@ -39,11 +39,27 @@ pub struct Heartbeat {
     pub deadline_s: u64,
 }
 
+fn one_or_many<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Heartbeat>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum OneOrMany {
+        One(Heartbeat),
+        Many(Vec<Heartbeat>),
+    }
+    Ok(match Option::<OneOrMany>::deserialize(d)? {
+        None => Vec::new(),
+        Some(OneOrMany::One(h)) => vec![h],
+        Some(OneOrMany::Many(l)) => l,
+    })
+}
+
 #[derive(Debug, Default, Deserialize)]
 pub struct Readings {
     pub node: Option<String>,
     pub probe: Option<String>,
-    pub heartbeat: Option<Heartbeat>,
+    /// one heartbeat object, or a list of them (a device with several senders)
+    #[serde(default, deserialize_with = "one_or_many")]
+    pub heartbeat: Vec<Heartbeat>,
     pub kernel: Option<String>,
 }
 
@@ -118,5 +134,23 @@ impl Registry {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn heartbeat_is_one_object_or_a_list() {
+        let one: Readings = serde_json::from_str(r#"{"heartbeat":{"matchers":"a=\"b\"","deadline_s":5}}"#).unwrap();
+        assert_eq!(one.heartbeat.len(), 1);
+        let many: Readings = serde_json::from_str(
+            r#"{"heartbeat":[{"matchers":"a=\"b\"","deadline_s":5},{"matchers":"c=\"d\"","deadline_s":6}]}"#,
+        )
+        .unwrap();
+        assert_eq!(many.heartbeat.len(), 2);
+        let none: Readings = serde_json::from_str("{}").unwrap();
+        assert!(none.heartbeat.is_empty());
     }
 }

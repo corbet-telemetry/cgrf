@@ -72,7 +72,7 @@
       "id": 1,
       "targets": [
         {
-          "expr": "(time() - max(timestamp({__name__=\"nixdeploy_receiver_recorded_timestamp_seconds\",host=\"archlxc\"})) < bool 900)",
+          "expr": "(time() - max({__name__=\"nixdeploy_receiver_recorded_timestamp_seconds\",host=\"archlxc\"}) < bool 900)",
           "refId": "A"
         }
       ],

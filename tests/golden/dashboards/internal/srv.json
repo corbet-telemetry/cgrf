@@ -72,7 +72,7 @@
       "id": 1,
       "targets": [
         {
-          "expr": "min(up{job=\"node-exporter\",cluster=\"srv\"}) * (time() - max(timestamp({job=\"watch-alive\"})) < bool 1800)",
+          "expr": "min(up{job=\"node-exporter\",cluster=\"srv\"}) * (time() - max({job=\"watch-alive\"}) < bool 1800)",
           "refId": "A"
         }
       ],
