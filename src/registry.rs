@@ -33,22 +33,30 @@ pub struct Thresholds {
 }
 
 impl Thresholds {
+    /// cprm's checks, the same: each percentage in (0, 100), the ratio and the attention share in (0, 1), at most four decimals (cprm prints
+    /// four, the tile steps round to four, so a finer value makes the alert and the tile disagree), and a free-space attention level
+    /// `disk_free_pct / attention_share` below 100.
     fn validate(&self) -> Result<(), String> {
-        let within = |k: &str, x: f64, hi: f64| {
-            if x > 0.0 && x <= hi {
-                Ok(())
-            } else {
-                Err(format!("thresholds.{k} = {x} is outside (0, {hi}]"))
+        let check = |k: &str, x: f64, hi: f64| {
+            if !(x > 0.0 && x < hi) {
+                return Err(format!("thresholds.{k} = {x} is outside (0, {hi})"));
             }
+            if ((x * 1e4).round() / 1e4 - x).abs() > 1e-9 {
+                return Err(format!("thresholds.{k} = {x} has more than four decimals"));
+            }
+            Ok(())
         };
-        within("cpu_busy_pct", self.cpu_busy_pct, 100.0)?;
-        within("memory_used_pct", self.memory_used_pct, 100.0)?;
-        within("disk_free_pct", self.disk_free_pct, 100.0)?;
-        within("io_pressure_pct", self.io_pressure_pct, 100.0)?;
-        within("net_error_ratio", self.net_error_ratio, 1.0)?;
-        within("attention_share", self.attention_share, 1.0)?;
-        if self.attention_share >= 1.0 {
-            return Err("thresholds.attention_share must be below 1".into());
+        check("cpu_busy_pct", self.cpu_busy_pct, 100.0)?;
+        check("memory_used_pct", self.memory_used_pct, 100.0)?;
+        check("disk_free_pct", self.disk_free_pct, 100.0)?;
+        check("io_pressure_pct", self.io_pressure_pct, 100.0)?;
+        check("net_error_ratio", self.net_error_ratio, 1.0)?;
+        check("attention_share", self.attention_share, 1.0)?;
+        if self.disk_free_pct / self.attention_share >= 100.0 {
+            return Err(format!(
+                "thresholds: the free-space attention level disk_free_pct / attention_share = {} must be below 100",
+                self.disk_free_pct / self.attention_share
+            ));
         }
         Ok(())
     }

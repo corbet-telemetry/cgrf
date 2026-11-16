@@ -28,7 +28,8 @@ Greyed = `personal` or not `collected`.
 ## Tile expressions (M = the device's matchers; thresholds colour only, an issue is a firing alert)
 
 Every device tile shows the maximum of the reading its bound alert compares (cprm `alerts.rs`), and its colours come from the
-registry's `thresholds`, the table cprm bounds its alerts with: red from the alert's bound, yellow from the attention level
+registry's `thresholds`, the table cprm bounds its alerts with (cprm's checks, the same: percentages in (0, 100), the ratio and the
+attention share in (0, 1), at most four decimals, `disk_free_pct / attention_share` below 100): red from the alert's bound, yellow from the attention level
 (`attention_share` of the bound, for free space the bound divided by it). Today: 72 / 90 (cpu, ram), 93.75 / 95 used (disk: free
 below 6.25 / 5), 32 / 40 (io), 0.8 / 1 percent (net).
 
@@ -47,7 +48,8 @@ below 6.25 / 5), 32 / 40 (io), 0.8 / 1 percent (net).
 Aggregate tiles (site, overview, topology) count and match every firing alert with their devices' `host_name`, the rules ported from
 Vultr too once they carry `host_name`, except the attention rules (`kind="attention"`, the early warning that only steers the foveal
 collection). Their `corbet.alerts` is `["*"]`: any alert name. Scopes are `host_name` only: the device on device and site tiles, the
-door's devices of the site on overview tiles (public: the public ones only), `{}` on the topology canvas. A `site` scope never matched:
+door's devices of the site on overview tiles (public: the public ones only), the door's live devices on the topology canvas (the list its
+count reads; an empty scope with `*` would match every alert of the fleet). A `site` scope never matched:
 the alerts carry the site code, the registry's key is `c`.
 
 Public panels query `corbet:tile:value` for every tile (contract 3b). Every panel carries its record (`corbet:tile:value`, labels

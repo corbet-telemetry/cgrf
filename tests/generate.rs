@@ -357,3 +357,53 @@ fn aggregate_tiles_count_issues_not_attention() {
         assert!(!content.contains("DeviceKernelErrors"), "{path} lists DeviceKernelErrors");
     }
 }
+
+/// Review 2026-11-16, finding 5: the topology panel is scoped like its count, by the host names of the door's live devices; `*` with
+/// an empty scope matched every alert of the fleet and held the public topology at "issue".
+#[test]
+fn topology_scope_is_the_doors_live_devices() {
+    let out = files();
+    for (door, want, not) in [
+        ("internal", vec!["archlxc", "srv"], "elitebook"),
+        ("public", vec!["srv"], "archlxc"),
+    ] {
+        let v = screen(&out, &format!("{door}/topology"));
+        let p = panel(&v, "topology");
+        let names: Vec<&str> = p["corbet"]["scope"]["host_name"].as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect();
+        for w in &want {
+            assert!(names.contains(w), "{door}: {w} missing from {names:?}");
+        }
+        assert!(!names.contains(&not), "{door}: {not} in {names:?}");
+        assert_eq!(p["corbet"]["alerts"], serde_json::json!(["*"]));
+        if door == "internal" {
+            // the same list the count reads
+            let e = p["targets"][0]["expr"].as_str().unwrap();
+            assert!(e.contains(&format!("host_name=~\"{}\"", names.iter().map(|n| n.replace('.', "\\\\.")).collect::<Vec<_>>().join("|"))), "{e}");
+        }
+    }
+}
+
+/// Review 2026-11-16, finding 9: cprm's threshold checks, the same.
+#[test]
+fn thresholds_must_be_printable_and_inside_their_ranges() {
+    let reg = String::from_utf8(REG.to_vec()).unwrap();
+    let with = |k: &str, from: &str, to: &str| reg.replace(&format!("\"{k}\": {from}"), &format!("\"{k}\": {to}"));
+    for (k, from, to) in [
+        ("cpu_busy_pct", "90", "100"),
+        ("memory_used_pct", "90", "0"),
+        ("disk_free_pct", "5", "100"),
+        ("io_pressure_pct", "40", "-1"),
+        ("net_error_ratio", "0.01", "1"),
+        ("attention_share", "0.8", "1"),
+        ("disk_free_pct", "5", "0.00001"),
+        ("cpu_busy_pct", "90", "89.123456"),
+        ("attention_share", "0.8", "0.04"),
+    ] {
+        let r = with(k, from, to);
+        assert_ne!(r, reg, "{k}");
+        assert!(cgrf::generate(r.as_bytes()).is_err(), "{k} = {to} accepted");
+    }
+    for (k, from, to) in [("cpu_busy_pct", "90", "89.1234"), ("attention_share", "0.8", "0.85"), ("net_error_ratio", "0.01", "0.0005")] {
+        assert!(cgrf::generate(with(k, from, to).as_bytes()).is_ok(), "{k} = {to} refused");
+    }
+}

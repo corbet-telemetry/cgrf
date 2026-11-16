@@ -569,7 +569,9 @@ fn topology_screen(gen_id: &str, door: Door, reg: &Registry) -> Value {
         "topology": { "nodes": nodes, "edges": edges, "brackets": brackets },
     });
     corbet["link"] = json!("overview");
-    corbet["scope"] = json!({});
+    // Scoped like the count: the host names of the door's live devices (public door: public devices only). An empty scope with `*` would
+    // match every alert of the fleet, internal-only devices included, and keep the public topology at "issue" for good.
+    corbet["scope"] = json!({ "host_name": live });
     let mut p = json!({
         "id": 1, "type": "canvas", "title": "Devices",
         "gridPos": { "x": 0, "y": 0, "w": 24, "h": 18 },
