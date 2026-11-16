@@ -29,7 +29,8 @@ Greyed = `personal` or not `collected`.
 
 Every device tile shows the maximum of the reading its bound alert compares (cprm `alerts.rs`), and its colours come from the
 registry's `thresholds`, the table cprm bounds its alerts with (cprm's checks, the same: percentages in (0, 100), the ratio and the
-attention share in (0, 1), at most four decimals, `disk_free_pct / attention_share` below 100): red from the alert's bound, yellow from the attention level
+attention share in (0, 1), at most four decimals, `disk_free_pct / attention_share` below 100; a step is the rule's printed level,
+eight decimals on the rule's own scale): red from the alert's bound, yellow from the attention level
 (`attention_share` of the bound, for free space the bound divided by it). Today: 72 / 90 (cpu, ram), 93.75 / 95 used (disk: free
 below 6.25 / 5), 32 / 40 (io), 0.8 / 1 percent (net).
 

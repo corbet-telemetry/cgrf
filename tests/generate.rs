@@ -407,3 +407,19 @@ fn thresholds_must_be_printable_and_inside_their_ranges() {
         assert!(cgrf::generate(with(k, from, to).as_bytes()).is_ok(), "{k} = {to} refused");
     }
 }
+
+/// Re-check 2026-11-16: the steps are cprm's printed levels at eight decimals. net_error_ratio 0.001 with attention_share 0.75: the
+/// rule prints "> 0.00075", the tile turns yellow at 0.075 percent; free space 5 / 0.75 prints 6.66666667, the tile 93.33333333 used.
+#[test]
+fn steps_are_the_rules_levels_at_eight_decimals() {
+    let reg = String::from_utf8(REG.to_vec())
+        .unwrap()
+        .replace("\"net_error_ratio\": 0.01", "\"net_error_ratio\": 0.001")
+        .replace("\"attention_share\": 0.8", "\"attention_share\": 0.75");
+    let out = cgrf::generate(reg.as_bytes()).unwrap();
+    let srv = screen(&out, "internal/srv");
+    let s = |c: &str, v: Option<f64>| (c.to_string(), v);
+    assert_eq!(steps(panel(&srv, "net")), [s("green", None), s("yellow", Some(0.075)), s("red", Some(0.1))]);
+    assert_eq!(steps(panel(&srv, "disk")), [s("green", None), s("yellow", Some(93.33333333)), s("red", Some(95.0))]);
+    assert_eq!(steps(panel(&srv, "cpu"))[1], s("yellow", Some(67.5)));
+}

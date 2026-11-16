@@ -49,27 +49,34 @@ struct TileDef {
     steps: Steps,
 }
 
-/// A step value as the rules print their bound: four decimals at most (0.01 * 0.8 * 100 is 0.8, not 0.8000000000000002).
-fn r4(x: f64) -> f64 {
-    (x * 1e4).round() / 1e4
+/// A level as cprm prints it: eight decimals at most (cprm `alerts::num`; 0.01 * 0.8 * 100 is 0.8, not 0.8000000000000002).
+fn r8(x: f64) -> f64 {
+    (x * 1e8).round() / 1e8
 }
 
-/// green below the attention level, yellow from it, red from the alert's bound: the colours say what the rules say.
-fn upper_steps(bound: f64, share: f64) -> Steps {
-    vec![(GREEN, None), (YELLOW, Some(r4(bound * share))), (RED, Some(r4(bound)))]
+/// green below the attention level, yellow from it, red from the alert's bound: the colours say what the rules say. The level is
+/// rounded on the rule's own scale first (a ratio for the network), then shown in the tile's unit (`scale`: 100 for a ratio shown
+/// in percent), so the step is exactly the rule's printed level.
+fn upper_steps(bound: f64, share: f64, scale: f64) -> Steps {
+    vec![
+        (GREEN, None),
+        (YELLOW, Some(r8(scale * r8(bound * share)))),
+        (RED, Some(r8(scale * bound))),
+    ]
 }
 
 /// The device tiles, coloured from the registry's `thresholds` (cprm's alert bounds): red where the alert fires, yellow where cprm's
 /// attention rule fires (`attention_share` of the bound; for free space the bound divided by it). Free space is shown as used space.
 fn tile_defs(t: &Thresholds) -> Vec<TileDef> {
     let a = t.attention_share;
-    let used_red = r4(100.0 - t.disk_free_pct);
-    let used_yellow = r4(100.0 - t.disk_free_pct / a);
+    // cprm prints the free-space level `disk_free_pct / attention_share` at eight decimals; the tile shows its complement
+    let used_red = r8(100.0 - t.disk_free_pct);
+    let used_yellow = r8(100.0 - r8(t.disk_free_pct / a));
     vec![
         TileDef { id: "alive", title: "Heartbeat", unit: "none", decimals: 0, steps: vec![(RED, None), (GREEN, Some(1.0))] },
         TileDef { id: "jobs", title: "Jobs", unit: "none", decimals: 0, steps: vec![(GREEN, None), (RED, Some(1.0))] },
-        TileDef { id: "cpu", title: "CPU", unit: "percent", decimals: 1, steps: upper_steps(t.cpu_busy_pct, a) },
-        TileDef { id: "ram", title: "Memory", unit: "percent", decimals: 1, steps: upper_steps(t.memory_used_pct, a) },
+        TileDef { id: "cpu", title: "CPU", unit: "percent", decimals: 1, steps: upper_steps(t.cpu_busy_pct, a, 1.0) },
+        TileDef { id: "ram", title: "Memory", unit: "percent", decimals: 1, steps: upper_steps(t.memory_used_pct, a, 1.0) },
         TileDef {
             id: "disk",
             title: "Disk",
@@ -77,8 +84,8 @@ fn tile_defs(t: &Thresholds) -> Vec<TileDef> {
             decimals: 1,
             steps: vec![(GREEN, None), (YELLOW, Some(used_yellow)), (RED, Some(used_red))],
         },
-        TileDef { id: "io", title: "I/O", unit: "percent", decimals: 1, steps: upper_steps(t.io_pressure_pct, a) },
-        TileDef { id: "net", title: "Network", unit: "percent", decimals: 2, steps: upper_steps(100.0 * t.net_error_ratio, a) },
+        TileDef { id: "io", title: "I/O", unit: "percent", decimals: 1, steps: upper_steps(t.io_pressure_pct, a, 1.0) },
+        TileDef { id: "net", title: "Network", unit: "percent", decimals: 2, steps: upper_steps(t.net_error_ratio, a, 100.0) },
         TileDef { id: "kernel", title: "Kernel/hardware", unit: "none", decimals: 0, steps: vec![(GREEN, None), (RED, Some(1.0))] },
     ]
 }

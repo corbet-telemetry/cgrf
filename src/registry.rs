@@ -33,8 +33,9 @@ pub struct Thresholds {
 }
 
 impl Thresholds {
-    /// cprm's checks, the same: each percentage in (0, 100), the ratio and the attention share in (0, 1), at most four decimals (cprm prints
-    /// four, the tile steps round to four, so a finer value makes the alert and the tile disagree), and a free-space attention level
+    /// cprm's checks, the same: each percentage in (0, 100), the ratio and the attention share in (0, 1), at most four decimals (so every
+    /// derived level is exact at the eight decimals cprm prints and the steps round to; a finer value makes the alert and the tile
+    /// disagree), and a free-space attention level
     /// `disk_free_pct / attention_share` below 100.
     fn validate(&self) -> Result<(), String> {
         let check = |k: &str, x: f64, hi: f64| {
