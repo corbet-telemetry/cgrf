@@ -15,9 +15,9 @@ of the exact registry bytes.
 
 | Screen | Content |
 |---|---|
-| `<device>` | tiles of 3a that the device's `readings` can feed; `collected:false` gives all seven tiles greyed, without queries |
-| `site.<code>` | one tile per device of the site: count of firing alerts of that device (green 0, red 1+) |
-| `overview` | one tile per site: count of firing alerts over the site's collected devices |
+| `<device>` | tiles of 3a that the device's `readings` can feed; `collected:false` gives seven tiles greyed (all but `jobs`), without queries |
+| `site.<code>` | one tile per device of the site: count of firing alerts (attention rules excluded) of that device (green 0, red 1+) |
+| `overview` | one tile per site: count of firing alerts (attention rules excluded) over the site's collected devices |
 | `topology` | one `canvas` panel; `corbet.topology` holds nodes, edges (`pair`, `parent`) and brackets (clusters, `vultr`) |
 
 Public door: only `public:true` devices; sites without a public device are dropped; edges, brackets and links only
@@ -27,19 +27,31 @@ Greyed = `personal` or not `collected`.
 
 ## Tile expressions (M = the device's matchers; thresholds colour only, an issue is a firing alert)
 
-| Tile | Expression | Unit | Thresholds (yellow / red) |
-|---|---|---|---|
-| `alive` | product of: `min(up{M_node})`, `min(probe_success{M_probe})`, `(time() - max(timestamp({M_hb})) < bool deadline_s)` for each reading present | 0/1 | red below 1 |
-| `cpu` | `100 * max(rate(node_pressure_cpu_waiting_seconds_total{M}[5m])) or 100 * (1 - avg(rate(node_cpu_seconds_total{M,mode="idle"}[5m])))` (PSI first, busy share as fallback) | percent | 20 / 50 |
-| `ram` | `100 * (1 - sum(node_memory_MemAvailable_bytes{M}) / sum(node_memory_MemTotal_bytes{M}))` | percent | 80 / 92 |
-| `disk` | `max(100 * (1 - node_filesystem_avail_bytes{M,fstype!~real} / node_filesystem_size_bytes{M,fstype!~real}))`, real = not tmpfs/overlay/squashfs/ramfs/devtmpfs | percent | 80 / 90 |
-| `io` | `100 * max(rate(node_pressure_io_waiting_seconds_total{M}[5m]))` | percent | 20 / 50 |
-| `net` | `sum(rate(node_network_receive_errs_total{M}[5m])) + sum(rate(node_network_transmit_errs_total{M}[5m]))` | errors/s | 0.1 / 1 |
-| `kernel` | only with `readings.kernel` (K): `sum(increase({K}[1h]))` | count | red at 1 |
-| aggregate | `count(ALERTS{alertstate="firing",host_name=~"a\|b"}) or vector(0)` | count | red at 1 |
+Every device tile shows the maximum of the reading its bound alert compares (cprm `alerts.rs`), and its colours come from the
+registry's `thresholds`, the table cprm bounds its alerts with: red from the alert's bound, yellow from the attention level
+(`attention_share` of the bound, for free space the bound divided by it). Today: 72 / 90 (cpu, ram), 93.75 / 95 used (disk: free
+below 6.25 / 5), 32 / 40 (io), 0.8 / 1 percent (net).
 
-Only `alive` is fed by `probe` or `heartbeat`; `kernel` needs `readings.kernel`; the rest need `node`. Public panels query `corbet:tile:value` for every tile (contract 3b). Every panel has `corbet.scope` (`host_name` on device and site tiles, `site` on internal overview tiles, `site` plus the site's public `host_name` list on public ones, `{}` on the topology canvas: CONTRACT QUESTION, it spans all devices).
-(`corbet:tile:value`, labels `screen`, `tile`) and the alert names of 3a (empty on greyed tiles, aggregates list all eight).
+| Tile | Expression | Unit | Alerts |
+|---|---|---|---|
+| `alive` | product of `min(up{M_node})`, `min(probe_success{M_probe})`; a device with neither (archlxc today) is alive by its heartbeats: `(time() - max({M_hb}) < bool deadline_s)` each | 0/1, red below 1 | `DeviceDown` with node or probe, else `DeviceHeartbeatLate` |
+| `jobs` | only with node or probe AND heartbeats (srv: backups, scrubs): the number of late ones, sum of `(time() - max({M_hb}) > bool deadline_s)` | count, red at 1 | `DeviceHeartbeatLate` |
+| `cpu` | `max(` cprm's busy share `(1 - idle / number of CPUs) * 100)` over a 2m rate | percent | `DeviceCpuSaturated` |
+| `ram` | `max(100 - (node_memory_MemAvailable_bytes{M} / node_memory_MemTotal_bytes{M} * 100))` | percent | `DeviceMemoryLow` |
+| `disk` | `max((100 - avail / size * 100) unless (node_filesystem_readonly == 1))` over cprm's real filesystems | percent used | `DeviceDiskFull` |
+| `io` | `max(rate(node_pressure_io_waiting_seconds_total{M}[5m]) * 100)` | percent | `DeviceIoSaturated` |
+| `net` | `100 * max(` errors per packet of each interface and direction over 2m `)` (`label_replace` keeps receive and transmit apart) | percent | `DeviceNetErrors` |
+| `kernel` | only with `readings.kernel` (K): `sum(increase({K}[1h]))` | count, red at 1 | `DeviceKernelErrors` |
+| aggregate | `count(ALERTS{alertstate="firing",kind!="attention",host_name=~"a\|b"}) or vector(0)` | count, red at 1 | `*` |
+
+Aggregate tiles (site, overview, topology) count and match every firing alert with their devices' `host_name`, the rules ported from
+Vultr too once they carry `host_name`, except the attention rules (`kind="attention"`, the early warning that only steers the foveal
+collection). Their `corbet.alerts` is `["*"]`: any alert name. Scopes are `host_name` only: the device on device and site tiles, the
+door's devices of the site on overview tiles (public: the public ones only), `{}` on the topology canvas. A `site` scope never matched:
+the alerts carry the site code, the registry's key is `c`.
+
+Public panels query `corbet:tile:value` for every tile (contract 3b). Every panel carries its record (`corbet:tile:value`, labels
+`screen`, `tile`) and its alert names (empty on greyed tiles).
 
 ## Tests
 
@@ -54,4 +66,4 @@ schema was available offline, so import compatibility is hand-checked fields onl
 4. The `vultr` bracket lists all collected devices (the box observes every device); `mesh` and outpost links of the mockup are not edges (edges are device to device).
 5. Public tiles query `corbet:tile:value` (contract 3 says "PromQL over the raw series"), because matchers must not reach the public files.
 6. Manifest `file` is relative to `dashboards/` (`internal/srv.json`).
-7. Aggregate tiles (site, overview, topology) list all eight alert names with `pages:false`.
+7. Aggregate tiles (site, overview, topology) list `*` (any alert but attention) with `pages:false`.

@@ -10,6 +10,48 @@ pub struct Registry {
     #[serde(default)]
     pub clusters: Vec<Cluster>,
     pub devices: Vec<Device>,
+    pub thresholds: Thresholds,
+}
+
+/// `thresholds`: the bounds of cprm's device alerts, ONE table for the alert rules and the tile colours (cprm reads the same registry).
+/// Every key is required and no other key is accepted, as in cprm.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Thresholds {
+    /// DeviceCpuSaturated: busy share above this, percent
+    pub cpu_busy_pct: f64,
+    /// DeviceMemoryLow: used share above this, percent
+    pub memory_used_pct: f64,
+    /// DeviceDiskFull: free space below this, percent
+    pub disk_free_pct: f64,
+    /// DeviceIoSaturated: I/O pressure (PSI some) above this, percent
+    pub io_pressure_pct: f64,
+    /// DeviceNetErrors: errors per packet above this, a ratio
+    pub net_error_ratio: f64,
+    /// the attention level (charter D64) as a share of the threshold
+    pub attention_share: f64,
+}
+
+impl Thresholds {
+    fn validate(&self) -> Result<(), String> {
+        let within = |k: &str, x: f64, hi: f64| {
+            if x > 0.0 && x <= hi {
+                Ok(())
+            } else {
+                Err(format!("thresholds.{k} = {x} is outside (0, {hi}]"))
+            }
+        };
+        within("cpu_busy_pct", self.cpu_busy_pct, 100.0)?;
+        within("memory_used_pct", self.memory_used_pct, 100.0)?;
+        within("disk_free_pct", self.disk_free_pct, 100.0)?;
+        within("io_pressure_pct", self.io_pressure_pct, 100.0)?;
+        within("net_error_ratio", self.net_error_ratio, 1.0)?;
+        within("attention_share", self.attention_share, 1.0)?;
+        if self.attention_share >= 1.0 {
+            return Err("thresholds.attention_share must be below 1".into());
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -106,6 +148,7 @@ impl Registry {
         if self.schema != "corbet.obs.registry/1" {
             return Err(format!("unsupported registry schema {:?}", self.schema));
         }
+        self.thresholds.validate()?;
         let mut names = BTreeSet::new();
         let mut ids = BTreeSet::new();
         for d in &self.devices {

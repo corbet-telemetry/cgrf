@@ -244,22 +244,116 @@ fn scopes_and_public_exprs() {
 #[test]
 fn overview_scopes() {
     let out = files();
+    // both doors scope a site tile by the host names of the devices the door shows, never by `site` (alerts carry the site code, not `c`)
     let internal: Value = serde_json::from_str(&out["dashboards/internal/overview.json"]).unwrap();
-    for p in internal["panels"].as_array().unwrap() {
-        let sc = p["corbet"]["scope"].as_object().unwrap();
-        assert_eq!(sc.len(), 1);
-        assert!(sc.contains_key("site"));
-    }
     let public: Value = serde_json::from_str(&out["dashboards/public/overview.json"]).unwrap();
-    let home = public["panels"]
+    for (v, home) in [(&internal, vec!["srv", "archlxc", "elitebook", "office.win.vm.srv", "office.mac.vm.srv"]), (&public, vec!["srv", "elitebook"])] {
+        for p in v["panels"].as_array().unwrap() {
+            let sc = p["corbet"]["scope"].as_object().unwrap();
+            assert_eq!(sc.keys().collect::<Vec<_>>(), ["host_name"], "{p}");
+        }
+        let t = v["panels"].as_array().unwrap().iter().find(|p| p["corbet"]["tile"] == "home").unwrap();
+        // archlxc and the office VMs are internal-only.
+        assert_eq!(t["corbet"]["scope"]["host_name"], serde_json::json!(home));
+    }
+}
+
+fn panel<'a>(v: &'a Value, tile: &str) -> &'a Value {
+    v["panels"].as_array().unwrap().iter().find(|p| p["corbet"]["tile"] == tile).unwrap_or_else(|| panic!("no tile {tile}"))
+}
+
+fn screen(out: &cgrf::Output, path: &str) -> Value {
+    serde_json::from_str(&out[&format!("dashboards/{path}.json")]).unwrap()
+}
+
+fn steps(p: &Value) -> Vec<(String, Option<f64>)> {
+    p["fieldConfig"]["defaults"]["thresholds"]["steps"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|p| p["corbet"]["scope"]["site"] == "0x2A")
-        .unwrap();
-    // archlxc and the office VMs are internal-only.
+        .map(|s| (s["color"].as_str().unwrap().to_string(), s["value"].as_f64()))
+        .collect()
+}
+
+/// Finding 14: tiles turn red where cprm's bound alert fires and yellow where its attention rule fires, from the registry's `thresholds`.
+#[test]
+fn tile_colours_follow_the_alert_bounds() {
+    let srv = screen(&files(), "internal/srv");
+    let s = |c: &str, v: Option<f64>| (c.to_string(), v);
+    assert_eq!(steps(panel(&srv, "cpu")), [s("green", None), s("yellow", Some(72.0)), s("red", Some(90.0))]);
+    assert_eq!(steps(panel(&srv, "ram")), [s("green", None), s("yellow", Some(72.0)), s("red", Some(90.0))]);
+    // used space: the alert is free < 5 percent, attention free < 6.25
+    assert_eq!(steps(panel(&srv, "disk")), [s("green", None), s("yellow", Some(93.75)), s("red", Some(95.0))]);
+    assert_eq!(steps(panel(&srv, "io")), [s("green", None), s("yellow", Some(32.0)), s("red", Some(40.0))]);
+    // network: errors per packet in percent, the unit of the 1 percent alert (it was errors per second against 0.1 / 1)
+    let net = panel(&srv, "net");
+    assert_eq!(steps(net), [s("green", None), s("yellow", Some(0.8)), s("red", Some(1.0))]);
+    assert_eq!(net["fieldConfig"]["defaults"]["unit"], "percent");
+    // another table, other colours: one source
+    let other = String::from_utf8(REG.to_vec())
+        .unwrap()
+        .replace("\"cpu_busy_pct\": 90", "\"cpu_busy_pct\": 80")
+        .replace("\"attention_share\": 0.8", "\"attention_share\": 0.5");
+    let out = cgrf::generate(other.as_bytes()).unwrap();
+    let srv = screen(&out, "internal/srv");
+    assert_eq!(steps(panel(&srv, "cpu")), [s("green", None), s("yellow", Some(40.0)), s("red", Some(80.0))]);
+    assert_eq!(steps(panel(&srv, "disk"))[1], s("yellow", Some(90.0)));
+    let bad = String::from_utf8(REG.to_vec()).unwrap().replace("\"io_pressure_pct\"", "\"io_pressure\"");
+    assert!(cgrf::generate(bad.as_bytes()).is_err());
+}
+
+/// Finding 14: the CPU tile is the busy share DeviceCpuSaturated compares (1 - idle / number of CPUs), not PSI and not `1 - avg(idle)`,
+/// which read the counters srv sums over its 32 CPUs as one CPU.
+#[test]
+fn cpu_tile_is_the_alerts_busy_share() {
+    let srv = screen(&files(), "internal/srv");
+    let e = panel(&srv, "cpu")["targets"][0]["expr"].as_str().unwrap();
+    let m = r#"job="node-exporter",cluster="srv""#;
     assert_eq!(
-        home["corbet"]["scope"]["host_name"],
-        serde_json::json!(["srv", "elitebook"])
+        e,
+        format!(
+            "max((1 - sum without (cpu, mode) (rate(node_cpu_seconds_total{{{m},mode=\"idle\"}}[2m])) / ((count without (cpu, mode) (node_cpu_seconds_total{{{m},mode=\"idle\"}}) >= sum without (cpu, mode) (rate(node_cpu_seconds_total{{{m}}}[2m]))) or sum without (cpu, mode) (rate(node_cpu_seconds_total{{{m}}}[2m])))) * 100)"
+        )
     );
+    assert!(!e.contains("pressure") && !e.contains("avg("), "{e}");
+}
+
+/// Finding 14 and the cosmetics: srv's heartbeats are jobs (backups, scrubs), not its liveness; a device without a reading of its own
+/// liveness (archlxc) is alive by its heartbeat and lists no DeviceDown.
+#[test]
+fn heartbeats_are_liveness_only_without_a_liveness_reading() {
+    let out = files();
+    let srv = screen(&out, "internal/srv");
+    let alive = panel(&srv, "alive");
+    assert_eq!(alive["targets"][0]["expr"], "min(up{job=\"node-exporter\",cluster=\"srv\"})");
+    assert_eq!(alive["corbet"]["alerts"], serde_json::json!(["DeviceDown"]));
+    let jobs = panel(&srv, "jobs");
+    assert_eq!(jobs["targets"][0]["expr"], "(time() - max({job=\"watch-alive\"}) > bool 1800)");
+    assert_eq!(jobs["corbet"]["alerts"], serde_json::json!(["DeviceHeartbeatLate"]));
+    let arch = screen(&out, "internal/archlxc");
+    let tiles: Vec<_> = arch["panels"].as_array().unwrap().iter().map(|p| p["corbet"]["tile"].as_str().unwrap()).collect();
+    assert_eq!(tiles, ["alive"]);
+    let alive = panel(&arch, "alive");
+    assert!(alive["targets"][0]["expr"].as_str().unwrap().starts_with("(time() - max({__name__=\"nixdeploy_receiver_recorded_timestamp_seconds\""));
+    assert_eq!(alive["corbet"]["alerts"], serde_json::json!(["DeviceHeartbeatLate"]));
+    // cld devices: probe only, alive lists DeviceDown and nothing else; greyed devices list nothing
+    assert_eq!(panel(&screen(&out, "internal/cld-0"), "alive")["corbet"]["alerts"], serde_json::json!(["DeviceDown"]));
+    assert_eq!(panel(&screen(&out, "internal/elitebook"), "alive")["corbet"]["alerts"], serde_json::json!([]));
+}
+
+/// Finding 7 and the cosmetics: aggregate tiles count every firing alert of their devices except the attention rules, and list "*"
+/// (any alert with the scope labels: the ported rules once they carry `host_name`) instead of a fixed list naming alerts no device has.
+#[test]
+fn aggregate_tiles_count_issues_not_attention() {
+    let out = files();
+    for (path, tile) in [("internal/site.hel.pmd", "cld_0"), ("internal/overview", "hel_pmd"), ("internal/topology", "topology")] {
+        let p = panel(&screen(&out, path), tile).clone();
+        let e = p["targets"][0]["expr"].as_str().unwrap();
+        assert!(e.starts_with("count(ALERTS{alertstate=\"firing\",kind!=\"attention\",host_name=~\""), "{path}: {e}");
+        assert_eq!(p["corbet"]["alerts"], serde_json::json!(["*"]), "{path}");
+    }
+    // no device of the example has `readings.kernel`: no screen may list DeviceKernelErrors (it listed it on every aggregate tile)
+    for (path, content) in &out {
+        assert!(!content.contains("DeviceKernelErrors"), "{path} lists DeviceKernelErrors");
+    }
 }
