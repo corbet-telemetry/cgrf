@@ -306,7 +306,7 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "issues"
         }
       },
       "gridPos": {

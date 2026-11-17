@@ -55,7 +55,7 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "issues"
         }
       },
       "gridPos": {
@@ -115,7 +115,7 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "issues"
         }
       },
       "gridPos": {
@@ -175,7 +175,7 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "issues"
         }
       },
       "gridPos": {
@@ -235,7 +235,7 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "issues"
         }
       },
       "gridPos": {
@@ -295,7 +295,7 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "issues"
         }
       },
       "gridPos": {
@@ -355,7 +355,7 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "issues"
         }
       },
       "gridPos": {
@@ -415,7 +415,7 @@
               }
             ]
           },
-          "unit": "none"
+          "unit": "issues"
         }
       },
       "gridPos": {

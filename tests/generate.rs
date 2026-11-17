@@ -423,3 +423,22 @@ fn steps_are_the_rules_levels_at_eight_decimals() {
     assert_eq!(steps(panel(&srv, "disk")), [s("green", None), s("yellow", Some(93.33333333)), s("red", Some(95.0))]);
     assert_eq!(steps(panel(&srv, "cpu"))[1], s("yellow", Some(67.5)));
 }
+
+#[test]
+fn issue_count_tiles_use_the_issues_unit() {
+    let out = files();
+    let mut seen = 0;
+    for (path, content) in &out {
+        if !path.ends_with("overview.json") && !path.contains("site.") && !path.ends_with("topology.json") {
+            continue;
+        }
+        let v: Value = serde_json::from_str(content).unwrap();
+        for p in v["panels"].as_array().into_iter().flatten() {
+            if p["corbet"]["alerts"] == serde_json::json!(["*"]) {
+                assert_eq!(p["fieldConfig"]["defaults"]["unit"], "issues", "{path}");
+                seen += 1;
+            }
+        }
+    }
+    assert!(seen > 0, "no issue-count tile found");
+}

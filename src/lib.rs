@@ -416,7 +416,7 @@ fn aggregate_tile<'a>(
         id,
         title,
         expr,
-        unit: "none",
+        unit: "issues",
         decimals: 0,
         steps: &ISSUES_STEPS,
         alerts,
@@ -582,7 +582,7 @@ fn topology_screen(gen_id: &str, door: Door, reg: &Registry) -> Value {
     let mut p = json!({
         "id": 1, "type": "canvas", "title": "Devices",
         "gridPos": { "x": 0, "y": 0, "w": 24, "h": 18 },
-        "fieldConfig": { "defaults": { "unit": "none", "decimals": 0, "thresholds": { "mode": "absolute", "steps": [{ "color": GREEN, "value": null }, { "color": RED, "value": 1 }] } } },
+        "fieldConfig": { "defaults": { "unit": "issues", "decimals": 0, "thresholds": { "mode": "absolute", "steps": [{ "color": GREEN, "value": null }, { "color": RED, "value": 1 }] } } },
         "options": { "inlineEditing": false, "root": { "type": "frame", "name": "root", "elements": elements } },
         "links": [{ "title": "overview", "url": "/d/overview" }],
     });
