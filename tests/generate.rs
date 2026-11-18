@@ -349,7 +349,7 @@ fn aggregate_tiles_count_issues_not_attention() {
     for (path, tile) in [("internal/site.hel.pmd", "cld_0"), ("internal/overview", "hel_pmd"), ("internal/topology", "topology")] {
         let p = panel(&screen(&out, path), tile).clone();
         let e = p["targets"][0]["expr"].as_str().unwrap();
-        assert!(e.starts_with("count(ALERTS{alertstate=\"firing\",kind!=\"attention\",host_name=~\""), "{path}: {e}");
+        assert!(e.starts_with("(count(ALERTS{alertstate=\"firing\",severity=\"critical\",kind!=\"attention\",host_name=~\"") && e.contains(") or vector(0)) + (count(corbet:warning_lasting{host_name=~\""), "{path}: {e}");
         assert_eq!(p["corbet"]["alerts"], serde_json::json!(["*"]), "{path}");
     }
     // no device of the example has `readings.kernel`: no screen may list DeviceKernelErrors (it listed it on every aggregate tile)

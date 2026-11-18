@@ -239,12 +239,13 @@ fn re_escape(name: &str) -> String {
     name.replace('.', "\\\\.")
 }
 
-/// Count of firing alerts over the given devices; empty vector counts as 0. Attention rules (`kind="attention"`, the 80 percent early
+/// Count of the alerts that colour (charter D86): firing criticals plus the long-lasting warnings, which the box
+/// records as `corbet:warning_lasting` (same labels as `ALERTS`). Empty vector counts as 0, each part on its own. Attention rules (`kind="attention"`, the 80 percent early
 /// warning that only steers the foveal collection) are not issues; every other alert with the device's `host_name` is, the ported rules too.
 fn firing_expr(names: &[&str]) -> String {
     let alt: Vec<String> = names.iter().map(|n| re_escape(n)).collect();
     format!(
-        "count(ALERTS{{alertstate=\"firing\",kind!=\"attention\",host_name=~\"{}\"}}) or vector(0)",
+        "(count(ALERTS{{alertstate=\"firing\",severity=\"critical\",kind!=\"attention\",host_name=~\"{0}\"}}) or vector(0)) + (count(corbet:warning_lasting{{host_name=~\"{0}\"}}) or vector(0))",
         alt.join("|")
     )
 }
