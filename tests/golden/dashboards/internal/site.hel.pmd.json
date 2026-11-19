@@ -35,7 +35,9 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
-          "host_name": "cld-0"
+          "host_name": [
+            "cld-0"
+          ]
         },
         "tile": "cld_0"
       },
@@ -95,7 +97,9 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
-          "host_name": "cld-1"
+          "host_name": [
+            "cld-1"
+          ]
         },
         "tile": "cld_1"
       },
@@ -155,7 +159,9 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
-          "host_name": "cld-2"
+          "host_name": [
+            "cld-2"
+          ]
         },
         "tile": "cld_2"
       },
@@ -215,7 +221,9 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
-          "host_name": "cld-3"
+          "host_name": [
+            "cld-3"
+          ]
         },
         "tile": "cld_3"
       },
@@ -275,7 +283,9 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
-          "host_name": "cld-4"
+          "host_name": [
+            "cld-4"
+          ]
         },
         "tile": "cld_4"
       },
@@ -335,7 +345,9 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
-          "host_name": "cld-5"
+          "host_name": [
+            "cld-5"
+          ]
         },
         "tile": "cld_5"
       },
@@ -395,7 +407,9 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
-          "host_name": "cld-6"
+          "host_name": [
+            "cld-6"
+          ]
         },
         "tile": "cld_6"
       },

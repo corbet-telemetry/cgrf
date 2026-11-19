@@ -247,13 +247,13 @@ fn overview_scopes() {
     // both doors scope a site tile by the host names of the devices the door shows, never by `site` (alerts carry the site code, not `c`)
     let internal: Value = serde_json::from_str(&out["dashboards/internal/overview.json"]).unwrap();
     let public: Value = serde_json::from_str(&out["dashboards/public/overview.json"]).unwrap();
-    for (v, home) in [(&internal, vec!["srv", "archlxc", "elitebook", "office.win.vm.srv", "office.mac.vm.srv"]), (&public, vec!["srv", "elitebook"])] {
+    for (v, home) in [(&internal, vec!["srv", "archlxc"]), (&public, vec!["srv"])] {
         for p in v["panels"].as_array().unwrap() {
             let sc = p["corbet"]["scope"].as_object().unwrap();
             assert_eq!(sc.keys().collect::<Vec<_>>(), ["host_name"], "{p}");
         }
         let t = v["panels"].as_array().unwrap().iter().find(|p| p["corbet"]["tile"] == "home").unwrap();
-        // archlxc and the office VMs are internal-only.
+        // the scope is the collected devices the count covers; archlxc is internal-only.
         assert_eq!(t["corbet"]["scope"]["host_name"], serde_json::json!(home));
     }
 }
@@ -441,4 +441,30 @@ fn issue_count_tiles_use_the_issues_unit() {
         }
     }
     assert!(seen > 0, "no issue-count tile found");
+}
+
+/// D86: every aggregate issue-count tile (internal doors, where the expression is visible) lists "*" and scopes to exactly the devices
+/// its count covers, so cmqt colours it by the worst severity instead of a count threshold.
+#[test]
+fn every_aggregate_count_carries_star_and_its_devices_scope() {
+    let out = files();
+    let mut seen = 0;
+    for (path, content) in &out {
+        if !path.starts_with("dashboards/internal/") {
+            continue;
+        }
+        let v: Value = serde_json::from_str(content).unwrap();
+        for p in v["panels"].as_array().unwrap() {
+            let Some(e) = p["targets"][0]["expr"].as_str() else { continue };
+            if !e.contains("warning_lasting") {
+                continue;
+            }
+            seen += 1;
+            assert_eq!(p["corbet"]["alerts"], serde_json::json!(["*"]), "{path}");
+            let names: Vec<String> = p["corbet"]["scope"]["host_name"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().replace('.', "\\\\.")).collect();
+            assert!(!names.is_empty(), "{path}: empty scope");
+            assert!(e.contains(&format!("host_name=~\"{}\"", names.join("|"))), "{path}: scope differs from count {e}");
+        }
+    }
+    assert!(seen >= 3, "only {seen} aggregate tiles found");
 }

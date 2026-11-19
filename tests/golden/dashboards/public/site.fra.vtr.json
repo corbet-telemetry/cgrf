@@ -35,7 +35,9 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
-          "host_name": "vultr"
+          "host_name": [
+            "vultr"
+          ]
         },
         "tile": "vultr"
       },

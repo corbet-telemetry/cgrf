@@ -401,7 +401,6 @@ fn aggregate_tile<'a>(
     title: &'a str,
     devs: &[&Device],
     link: &'a str,
-    scope: Value,
 ) -> Tile<'a> {
     let live: Vec<&str> = devs
         .iter()
@@ -423,7 +422,8 @@ fn aggregate_tile<'a>(
         alerts,
         pages: false,
         link: Some(link),
-        scope,
+        // exactly the devices the count covers (D86: cmqt colours the tile by the worst severity among their alerts)
+        scope: json!({ "host_name": live }),
     }
 }
 
@@ -444,7 +444,7 @@ fn site_screen(gen_id: &str, door: Door, reg: &Registry, c: &str) -> Value {
                 4,
                 6,
                 4,
-                &aggregate_tile(id, &d.name, &[d], &d.name, json!({ "host_name": d.name })),
+                &aggregate_tile(id, &d.name, &[d], &d.name),
             )
         })
         .collect();
@@ -473,8 +473,6 @@ fn overview_screen(gen_id: &str, door: Door, reg: &Registry, sites: &[&str]) -> 
         // Scoped by `host_name` to the devices the door shows: public tiles to the public devices only, so internal-only devices never
         // colour them. Not by `site`: the alerts carry the site CODE (`hel.pmd`), the registry key here is `c` (`0x22`), so a site scope
         // matched no alert at all and the overview never showed an issue; and the ported rules carry `host_name`, not `site`.
-        let names: Vec<&str> = devs.iter().map(|d| d.name.as_str()).collect();
-        let scope = json!({ "host_name": names });
         panels.push(panel(
             door,
             n,
@@ -482,7 +480,7 @@ fn overview_screen(gen_id: &str, door: Door, reg: &Registry, sites: &[&str]) -> 
             4,
             6,
             4,
-            &aggregate_tile(&id, &site.label, &devs, &screen, scope),
+            &aggregate_tile(&id, &site.label, &devs, &screen),
         ));
     }
     let greyed = visible(reg, door, None).iter().all(|d| !d.collected);

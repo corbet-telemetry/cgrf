@@ -35,7 +35,9 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
-          "host_name": "srv"
+          "host_name": [
+            "srv"
+          ]
         },
         "tile": "srv"
       },
@@ -93,7 +95,7 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
-          "host_name": "elitebook"
+          "host_name": []
         },
         "tile": "elitebook"
       },

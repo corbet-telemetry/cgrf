@@ -28,9 +28,7 @@
           "metric": "corbet:tile:value"
         },
         "scope": {
-          "host_name": [
-            "e2-micro"
-          ]
+          "host_name": []
         },
         "tile": "chs_gcp"
       },
@@ -87,9 +85,7 @@
           "host_name": [
             "fra-0",
             "fra-1",
-            "fra-2",
-            "fra-3",
-            "fra-4"
+            "fra-2"
           ]
         },
         "tile": "fra_brh"
@@ -281,8 +277,7 @@
         },
         "scope": {
           "host_name": [
-            "srv",
-            "elitebook"
+            "srv"
           ]
         },
         "tile": "home"
