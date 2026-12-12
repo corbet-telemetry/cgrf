@@ -252,14 +252,24 @@ fn overview_scopes() {
             let sc = p["corbet"]["scope"].as_object().unwrap();
             assert_eq!(sc.keys().collect::<Vec<_>>(), ["host_name"], "{p}");
         }
-        let t = v["panels"].as_array().unwrap().iter().find(|p| p["corbet"]["tile"] == "home").unwrap();
+        let t = v["panels"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["corbet"]["tile"] == "home")
+            .unwrap();
         // the scope is the collected devices the count covers; archlxc is internal-only.
         assert_eq!(t["corbet"]["scope"]["host_name"], serde_json::json!(home));
     }
 }
 
 fn panel<'a>(v: &'a Value, tile: &str) -> &'a Value {
-    v["panels"].as_array().unwrap().iter().find(|p| p["corbet"]["tile"] == tile).unwrap_or_else(|| panic!("no tile {tile}"))
+    v["panels"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["corbet"]["tile"] == tile)
+        .unwrap_or_else(|| panic!("no tile {tile}"))
 }
 
 fn screen(out: &cgrf::Output, path: &str) -> Value {
@@ -271,7 +281,12 @@ fn steps(p: &Value) -> Vec<(String, Option<f64>)> {
         .as_array()
         .unwrap()
         .iter()
-        .map(|s| (s["color"].as_str().unwrap().to_string(), s["value"].as_f64()))
+        .map(|s| {
+            (
+                s["color"].as_str().unwrap().to_string(),
+                s["value"].as_f64(),
+            )
+        })
         .collect()
 }
 
@@ -280,14 +295,49 @@ fn steps(p: &Value) -> Vec<(String, Option<f64>)> {
 fn tile_colours_follow_the_alert_bounds() {
     let srv = screen(&files(), "internal/srv");
     let s = |c: &str, v: Option<f64>| (c.to_string(), v);
-    assert_eq!(steps(panel(&srv, "cpu")), [s("green", None), s("yellow", Some(72.0)), s("red", Some(90.0))]);
-    assert_eq!(steps(panel(&srv, "ram")), [s("green", None), s("yellow", Some(72.0)), s("red", Some(90.0))]);
+    assert_eq!(
+        steps(panel(&srv, "cpu")),
+        [
+            s("green", None),
+            s("yellow", Some(72.0)),
+            s("red", Some(90.0))
+        ]
+    );
+    assert_eq!(
+        steps(panel(&srv, "ram")),
+        [
+            s("green", None),
+            s("yellow", Some(72.0)),
+            s("red", Some(90.0))
+        ]
+    );
     // used space: the alert is free < 5 percent, attention free < 6.25
-    assert_eq!(steps(panel(&srv, "disk")), [s("green", None), s("yellow", Some(93.75)), s("red", Some(95.0))]);
-    assert_eq!(steps(panel(&srv, "io")), [s("green", None), s("yellow", Some(32.0)), s("red", Some(40.0))]);
+    assert_eq!(
+        steps(panel(&srv, "disk")),
+        [
+            s("green", None),
+            s("yellow", Some(93.75)),
+            s("red", Some(95.0))
+        ]
+    );
+    assert_eq!(
+        steps(panel(&srv, "io")),
+        [
+            s("green", None),
+            s("yellow", Some(32.0)),
+            s("red", Some(40.0))
+        ]
+    );
     // network: errors per packet in percent, the unit of the 1 percent alert (it was errors per second against 0.1 / 1)
     let net = panel(&srv, "net");
-    assert_eq!(steps(net), [s("green", None), s("yellow", Some(0.8)), s("red", Some(1.0))]);
+    assert_eq!(
+        steps(net),
+        [
+            s("green", None),
+            s("yellow", Some(0.8)),
+            s("red", Some(1.0))
+        ]
+    );
     assert_eq!(net["fieldConfig"]["defaults"]["unit"], "percent");
     // another table, other colours: one source
     let other = String::from_utf8(REG.to_vec())
@@ -296,9 +346,18 @@ fn tile_colours_follow_the_alert_bounds() {
         .replace("\"attention_share\": 0.8", "\"attention_share\": 0.5");
     let out = cgrf::generate(other.as_bytes()).unwrap();
     let srv = screen(&out, "internal/srv");
-    assert_eq!(steps(panel(&srv, "cpu")), [s("green", None), s("yellow", Some(40.0)), s("red", Some(80.0))]);
+    assert_eq!(
+        steps(panel(&srv, "cpu")),
+        [
+            s("green", None),
+            s("yellow", Some(40.0)),
+            s("red", Some(80.0))
+        ]
+    );
     assert_eq!(steps(panel(&srv, "disk"))[1], s("yellow", Some(90.0)));
-    let bad = String::from_utf8(REG.to_vec()).unwrap().replace("\"io_pressure_pct\"", "\"io_pressure\"");
+    let bad = String::from_utf8(REG.to_vec())
+        .unwrap()
+        .replace("\"io_pressure_pct\"", "\"io_pressure\"");
     assert!(cgrf::generate(bad.as_bytes()).is_err());
 }
 
@@ -325,20 +384,47 @@ fn heartbeats_are_liveness_only_without_a_liveness_reading() {
     let out = files();
     let srv = screen(&out, "internal/srv");
     let alive = panel(&srv, "alive");
-    assert_eq!(alive["targets"][0]["expr"], "min(up{job=\"node-exporter\",cluster=\"srv\"})");
+    assert_eq!(
+        alive["targets"][0]["expr"],
+        "min(up{job=\"node-exporter\",cluster=\"srv\"})"
+    );
     assert_eq!(alive["corbet"]["alerts"], serde_json::json!(["DeviceDown"]));
     let jobs = panel(&srv, "jobs");
-    assert_eq!(jobs["targets"][0]["expr"], "(time() - max({job=\"watch-alive\"}) > bool 1800)");
-    assert_eq!(jobs["corbet"]["alerts"], serde_json::json!(["DeviceHeartbeatLate"]));
+    assert_eq!(
+        jobs["targets"][0]["expr"],
+        "(time() - max({job=\"watch-alive\"}) > bool 1800)"
+    );
+    assert_eq!(
+        jobs["corbet"]["alerts"],
+        serde_json::json!(["DeviceHeartbeatLate"])
+    );
     let arch = screen(&out, "internal/archlxc");
-    let tiles: Vec<_> = arch["panels"].as_array().unwrap().iter().map(|p| p["corbet"]["tile"].as_str().unwrap()).collect();
+    let tiles: Vec<_> = arch["panels"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["corbet"]["tile"].as_str().unwrap())
+        .collect();
     assert_eq!(tiles, ["alive"]);
     let alive = panel(&arch, "alive");
-    assert!(alive["targets"][0]["expr"].as_str().unwrap().starts_with("(time() - max({__name__=\"nixdeploy_receiver_recorded_timestamp_seconds\""));
-    assert_eq!(alive["corbet"]["alerts"], serde_json::json!(["DeviceHeartbeatLate"]));
+    assert!(
+        alive["targets"][0]["expr"].as_str().unwrap().starts_with(
+            "(time() - max({__name__=\"nixdeploy_receiver_recorded_timestamp_seconds\""
+        )
+    );
+    assert_eq!(
+        alive["corbet"]["alerts"],
+        serde_json::json!(["DeviceHeartbeatLate"])
+    );
     // cld devices: probe only, alive lists DeviceDown and nothing else; greyed devices list nothing
-    assert_eq!(panel(&screen(&out, "internal/cld-0"), "alive")["corbet"]["alerts"], serde_json::json!(["DeviceDown"]));
-    assert_eq!(panel(&screen(&out, "internal/elitebook"), "alive")["corbet"]["alerts"], serde_json::json!([]));
+    assert_eq!(
+        panel(&screen(&out, "internal/cld-0"), "alive")["corbet"]["alerts"],
+        serde_json::json!(["DeviceDown"])
+    );
+    assert_eq!(
+        panel(&screen(&out, "internal/elitebook"), "alive")["corbet"]["alerts"],
+        serde_json::json!([])
+    );
 }
 
 /// Finding 7 and the cosmetics: aggregate tiles count every firing alert of their devices except the attention rules, and list "*"
@@ -346,7 +432,11 @@ fn heartbeats_are_liveness_only_without_a_liveness_reading() {
 #[test]
 fn aggregate_tiles_count_issues_not_attention() {
     let out = files();
-    for (path, tile) in [("internal/site.hel.pmd", "cld_0"), ("internal/overview", "hel_pmd"), ("internal/topology", "topology")] {
+    for (path, tile) in [
+        ("internal/site.hel.pmd", "cld_0"),
+        ("internal/overview", "hel_pmd"),
+        ("internal/topology", "topology"),
+    ] {
         let p = panel(&screen(&out, path), tile).clone();
         let e = p["targets"][0]["expr"].as_str().unwrap();
         assert!(e.starts_with("(count(ALERTS{alertstate=\"firing\",severity=\"critical\",kind!=\"attention\",host_name=~\"") && e.contains(") or vector(0)) + (count(corbet:warning_lasting{host_name=~\""), "{path}: {e}");
@@ -354,7 +444,10 @@ fn aggregate_tiles_count_issues_not_attention() {
     }
     // no device of the example has `readings.kernel`: no screen may list DeviceKernelErrors (it listed it on every aggregate tile)
     for (path, content) in &out {
-        assert!(!content.contains("DeviceKernelErrors"), "{path} lists DeviceKernelErrors");
+        assert!(
+            !content.contains("DeviceKernelErrors"),
+            "{path} lists DeviceKernelErrors"
+        );
     }
 }
 
@@ -369,7 +462,12 @@ fn topology_scope_is_the_doors_live_devices() {
     ] {
         let v = screen(&out, &format!("{door}/topology"));
         let p = panel(&v, "topology");
-        let names: Vec<&str> = p["corbet"]["scope"]["host_name"].as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect();
+        let names: Vec<&str> = p["corbet"]["scope"]["host_name"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_str().unwrap())
+            .collect();
         for w in &want {
             assert!(names.contains(w), "{door}: {w} missing from {names:?}");
         }
@@ -378,7 +476,17 @@ fn topology_scope_is_the_doors_live_devices() {
         if door == "internal" {
             // the same list the count reads
             let e = p["targets"][0]["expr"].as_str().unwrap();
-            assert!(e.contains(&format!("host_name=~\"{}\"", names.iter().map(|n| n.replace('.', "\\\\.")).collect::<Vec<_>>().join("|"))), "{e}");
+            assert!(
+                e.contains(&format!(
+                    "host_name=~\"{}\"",
+                    names
+                        .iter()
+                        .map(|n| n.replace('.', "\\\\."))
+                        .collect::<Vec<_>>()
+                        .join("|")
+                )),
+                "{e}"
+            );
         }
     }
 }
@@ -387,7 +495,9 @@ fn topology_scope_is_the_doors_live_devices() {
 #[test]
 fn thresholds_must_be_printable_and_inside_their_ranges() {
     let reg = String::from_utf8(REG.to_vec()).unwrap();
-    let with = |k: &str, from: &str, to: &str| reg.replace(&format!("\"{k}\": {from}"), &format!("\"{k}\": {to}"));
+    let with = |k: &str, from: &str, to: &str| {
+        reg.replace(&format!("\"{k}\": {from}"), &format!("\"{k}\": {to}"))
+    };
     for (k, from, to) in [
         ("cpu_busy_pct", "90", "100"),
         ("memory_used_pct", "90", "0"),
@@ -403,8 +513,15 @@ fn thresholds_must_be_printable_and_inside_their_ranges() {
         assert_ne!(r, reg, "{k}");
         assert!(cgrf::generate(r.as_bytes()).is_err(), "{k} = {to} accepted");
     }
-    for (k, from, to) in [("cpu_busy_pct", "90", "89.1234"), ("attention_share", "0.8", "0.85"), ("net_error_ratio", "0.01", "0.0005")] {
-        assert!(cgrf::generate(with(k, from, to).as_bytes()).is_ok(), "{k} = {to} refused");
+    for (k, from, to) in [
+        ("cpu_busy_pct", "90", "89.1234"),
+        ("attention_share", "0.8", "0.85"),
+        ("net_error_ratio", "0.01", "0.0005"),
+    ] {
+        assert!(
+            cgrf::generate(with(k, from, to).as_bytes()).is_ok(),
+            "{k} = {to} refused"
+        );
     }
 }
 
@@ -419,8 +536,22 @@ fn steps_are_the_rules_levels_at_eight_decimals() {
     let out = cgrf::generate(reg.as_bytes()).unwrap();
     let srv = screen(&out, "internal/srv");
     let s = |c: &str, v: Option<f64>| (c.to_string(), v);
-    assert_eq!(steps(panel(&srv, "net")), [s("green", None), s("yellow", Some(0.075)), s("red", Some(0.1))]);
-    assert_eq!(steps(panel(&srv, "disk")), [s("green", None), s("yellow", Some(93.33333333)), s("red", Some(95.0))]);
+    assert_eq!(
+        steps(panel(&srv, "net")),
+        [
+            s("green", None),
+            s("yellow", Some(0.075)),
+            s("red", Some(0.1))
+        ]
+    );
+    assert_eq!(
+        steps(panel(&srv, "disk")),
+        [
+            s("green", None),
+            s("yellow", Some(93.33333333)),
+            s("red", Some(95.0))
+        ]
+    );
     assert_eq!(steps(panel(&srv, "cpu"))[1], s("yellow", Some(67.5)));
 }
 
@@ -429,7 +560,10 @@ fn issue_count_tiles_use_the_issues_unit() {
     let out = files();
     let mut seen = 0;
     for (path, content) in &out {
-        if !path.ends_with("overview.json") && !path.contains("site.") && !path.ends_with("topology.json") {
+        if !path.ends_with("overview.json")
+            && !path.contains("site.")
+            && !path.ends_with("topology.json")
+        {
             continue;
         }
         let v: Value = serde_json::from_str(content).unwrap();
@@ -455,15 +589,25 @@ fn every_aggregate_count_carries_star_and_its_devices_scope() {
         }
         let v: Value = serde_json::from_str(content).unwrap();
         for p in v["panels"].as_array().unwrap() {
-            let Some(e) = p["targets"][0]["expr"].as_str() else { continue };
+            let Some(e) = p["targets"][0]["expr"].as_str() else {
+                continue;
+            };
             if !e.contains("warning_lasting") {
                 continue;
             }
             seen += 1;
             assert_eq!(p["corbet"]["alerts"], serde_json::json!(["*"]), "{path}");
-            let names: Vec<String> = p["corbet"]["scope"]["host_name"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().replace('.', "\\\\.")).collect();
+            let names: Vec<String> = p["corbet"]["scope"]["host_name"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| x.as_str().unwrap().replace('.', "\\\\."))
+                .collect();
             assert!(!names.is_empty(), "{path}: empty scope");
-            assert!(e.contains(&format!("host_name=~\"{}\"", names.join("|"))), "{path}: scope differs from count {e}");
+            assert!(
+                e.contains(&format!("host_name=~\"{}\"", names.join("|"))),
+                "{path}: scope differs from count {e}"
+            );
         }
     }
     assert!(seen >= 3, "only {seen} aggregate tiles found");

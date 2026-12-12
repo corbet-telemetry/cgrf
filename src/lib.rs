@@ -73,20 +73,66 @@ fn tile_defs(t: &Thresholds) -> Vec<TileDef> {
     let used_red = r8(100.0 - t.disk_free_pct);
     let used_yellow = r8(100.0 - r8(t.disk_free_pct / a));
     vec![
-        TileDef { id: "alive", title: "Heartbeat", unit: "none", decimals: 0, steps: vec![(RED, None), (GREEN, Some(1.0))] },
-        TileDef { id: "jobs", title: "Jobs", unit: "none", decimals: 0, steps: vec![(GREEN, None), (RED, Some(1.0))] },
-        TileDef { id: "cpu", title: "CPU", unit: "percent", decimals: 1, steps: upper_steps(t.cpu_busy_pct, a, 1.0) },
-        TileDef { id: "ram", title: "Memory", unit: "percent", decimals: 1, steps: upper_steps(t.memory_used_pct, a, 1.0) },
+        TileDef {
+            id: "alive",
+            title: "Heartbeat",
+            unit: "none",
+            decimals: 0,
+            steps: vec![(RED, None), (GREEN, Some(1.0))],
+        },
+        TileDef {
+            id: "jobs",
+            title: "Jobs",
+            unit: "none",
+            decimals: 0,
+            steps: vec![(GREEN, None), (RED, Some(1.0))],
+        },
+        TileDef {
+            id: "cpu",
+            title: "CPU",
+            unit: "percent",
+            decimals: 1,
+            steps: upper_steps(t.cpu_busy_pct, a, 1.0),
+        },
+        TileDef {
+            id: "ram",
+            title: "Memory",
+            unit: "percent",
+            decimals: 1,
+            steps: upper_steps(t.memory_used_pct, a, 1.0),
+        },
         TileDef {
             id: "disk",
             title: "Disk",
             unit: "percent",
             decimals: 1,
-            steps: vec![(GREEN, None), (YELLOW, Some(used_yellow)), (RED, Some(used_red))],
+            steps: vec![
+                (GREEN, None),
+                (YELLOW, Some(used_yellow)),
+                (RED, Some(used_red)),
+            ],
         },
-        TileDef { id: "io", title: "I/O", unit: "percent", decimals: 1, steps: upper_steps(t.io_pressure_pct, a, 1.0) },
-        TileDef { id: "net", title: "Network", unit: "percent", decimals: 2, steps: upper_steps(t.net_error_ratio, a, 100.0) },
-        TileDef { id: "kernel", title: "Kernel/hardware", unit: "none", decimals: 0, steps: vec![(GREEN, None), (RED, Some(1.0))] },
+        TileDef {
+            id: "io",
+            title: "I/O",
+            unit: "percent",
+            decimals: 1,
+            steps: upper_steps(t.io_pressure_pct, a, 1.0),
+        },
+        TileDef {
+            id: "net",
+            title: "Network",
+            unit: "percent",
+            decimals: 2,
+            steps: upper_steps(t.net_error_ratio, a, 100.0),
+        },
+        TileDef {
+            id: "kernel",
+            title: "Kernel/hardware",
+            unit: "none",
+            decimals: 0,
+            steps: vec![(GREEN, None), (RED, Some(1.0))],
+        },
     ]
 }
 
@@ -114,7 +160,8 @@ fn has_liveness(r: &Readings) -> bool {
 /// `idle` series and the summed rate of every mode. Right for one series per CPU, for an allow-list that keeps only idle and iowait, and for
 /// counters summed over the CPUs at the edge (srv), where `1 - avg(rate(idle))` read 32 CPUs as one.
 pub fn cpu_busy(m: &str) -> String {
-    let idle = format!("sum without (cpu, mode) (rate(node_cpu_seconds_total{{{m},mode=\"idle\"}}[2m]))");
+    let idle =
+        format!("sum without (cpu, mode) (rate(node_cpu_seconds_total{{{m},mode=\"idle\"}}[2m]))");
     let series = format!("count without (cpu, mode) (node_cpu_seconds_total{{{m},mode=\"idle\"}})");
     let rate = format!("sum without (cpu, mode) (rate(node_cpu_seconds_total{{{m}}}[2m]))");
     format!("(1 - {idle} / (({series} >= {rate}) or {rate})) * 100")
@@ -127,7 +174,12 @@ pub fn tile_expr(tile: &str, r: &Readings) -> Option<String> {
     let late = |op: &str| -> Vec<String> {
         r.heartbeat
             .iter()
-            .map(|h| format!("(time() - max({{{}}}) {op} bool {})", h.matchers, h.deadline_s))
+            .map(|h| {
+                format!(
+                    "(time() - max({{{}}}) {op} bool {})",
+                    h.matchers, h.deadline_s
+                )
+            })
             .collect()
     };
     if tile == "alive" {
@@ -143,7 +195,11 @@ pub fn tile_expr(tile: &str, r: &Readings) -> Option<String> {
         if !has_liveness(r) {
             parts.extend(late("<"));
         }
-        return if parts.is_empty() { None } else { Some(parts.join(" * ")) };
+        return if parts.is_empty() {
+            None
+        } else {
+            Some(parts.join(" * "))
+        };
     }
     if tile == "jobs" {
         // the number of late heartbeats; any heartbeat without a reading leaves the tile without a value (never green without data)
@@ -396,12 +452,7 @@ fn visible<'a>(reg: &'a Registry, door: Door, site: Option<&str>) -> Vec<&'a Dev
         .collect()
 }
 
-fn aggregate_tile<'a>(
-    id: &'a str,
-    title: &'a str,
-    devs: &[&Device],
-    link: &'a str,
-) -> Tile<'a> {
+fn aggregate_tile<'a>(id: &'a str, title: &'a str, devs: &[&Device], link: &'a str) -> Tile<'a> {
     let live: Vec<&str> = devs
         .iter()
         .filter(|d| d.collected)

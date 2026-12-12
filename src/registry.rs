@@ -195,7 +195,8 @@ mod tests {
 
     #[test]
     fn heartbeat_is_one_object_or_a_list() {
-        let one: Readings = serde_json::from_str(r#"{"heartbeat":{"matchers":"a=\"b\"","deadline_s":5}}"#).unwrap();
+        let one: Readings =
+            serde_json::from_str(r#"{"heartbeat":{"matchers":"a=\"b\"","deadline_s":5}}"#).unwrap();
         assert_eq!(one.heartbeat.len(), 1);
         let many: Readings = serde_json::from_str(
             r#"{"heartbeat":[{"matchers":"a=\"b\"","deadline_s":5},{"matchers":"c=\"d\"","deadline_s":6}]}"#,
