@@ -5,6 +5,7 @@ use std::{fs, path::PathBuf, process::ExitCode};
 
 /// Generate status dashboards from the observability registry.
 #[derive(Parser)]
+#[command(version)]
 struct Args {
     /// Path to registry.json
     #[arg(long)]

@@ -1,5 +1,9 @@
 # cgrf
 
+<!-- ccid:security:begin (rendered by ccid render; do not edit by hand) -->
+**Security and dependencies:** watched by Renovate (with OSV vulnerability alerts); an update is merged only when its tests pass. See the [security policy](SECURITY.md).
+<!-- ccid:security:end -->
+
 Generates the status dashboards of the observability stack from `registry.json`, in a strict subset of the Grafana
 dashboard JSON format. The contract is `CONTRACTS.md` sections 1, 3 and 3a (observability task).
 
@@ -62,6 +66,12 @@ Public panels query `corbet:tile:value` for every tile (contract 3b). Every pane
 non-public device name, no readings matcher in any public file, links only to public screens) and a structural Grafana
 check (schemaVersion 39, 24-column gridPos, unique panel ids, thresholds start with `value: null`). No Grafana JSON
 schema was available offline, so import compatibility is hand-checked fields only, not validated against the schema.
+
+## Releases
+
+Each release is one static Linux binary, `cgrf-v<version>-x86_64-unknown-linux-musl`, with a `SHA256SUMS` file, on the forge's
+release page. It needs no libraries at run time: download it, compare the checksum, and run it (`cgrf --version` names the
+release). A release is built from the tagged commit by `.ci/release-build.sh`, only when one is dispatched.
 
 ## CONTRACT QUESTIONs
 
